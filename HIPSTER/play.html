@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>HIPSTER</title>
+</head>
+<body>
+  <h1>🎵 Loading your HIPSTER song...</h1>
+  <script>
+    // ==== SET THESE ====
+    const clientId = "11e5ef3e9d874221808367f54c991629"; // <-- Paste your Client ID here
+    const redirectUri = "https://hipster-theta.vercel.app/callback"; // e.g., https://hipster.vercel.app/callback
+    // ==================
+
+    // Get the Spotify track ID from URL query
+    const trackId = new URLSearchParams(window.location.search).get("song");
+
+    // Parse access token from hash
+    const hash = window.location.hash
+      .substring(1)
+      .split('&')
+      .reduce(function (initial, item) {
+        if (item) {
+          var parts = item.split('=');
+          initial[parts[0]] = decodeURIComponent(parts[1]);
+        }
+        return initial;
+      }, {});
+
+    window.location.hash = '';
+
+    let _token = hash.access_token;
+
+    if (!_token) {
+      // Redirect to Spotify login
+      const authUrl = `https://accounts.spotify.com/authorize?client_id=${clientId}&response_type=token&redirect_uri=${encodeURIComponent(redirectUri)}&scope=streaming user-read-playback-state user-modify-playback-state`;
+      window.location = authUrl;
+    } else {
+      // Play the track via Spotify API
+      fetch(`https://api.spotify.com/v1/me/player/play`, {
+        method: "PUT",
+        headers: { "Authorization": `Bearer ${_token}` },
+        body: JSON.stringify({ uris: [`spotify:track:${trackId}`] })
+      })
+      .then(() => {
+        document.body.innerHTML = `<h1>✅ Playing your song!</h1>`;
+      })
+      .catch(err => {
+        document.body.innerHTML = `<h1>⚠ Error: ${err}</h1>`;
+      });
+    }
+  </script>
+</body>
+</html>
